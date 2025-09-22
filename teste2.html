@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle de Ferramentas</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f4f9;
+    }
+    h1, h2 {
+      text-align: center;
+      color: #333;
+    }
+    form, table {
+      background: #fff;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    input, button, select {
+      padding: 8px;
+      margin: 5px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    button {
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    th {
+      background: #007bff;
+      color: white;
+    }
+    .actions button {
+      margin: 0 3px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Controle de Ferramentas</h1>
+
+  <!-- Gerenciar Ferramentas -->
+  <h2>Lista de Ferramentas</h2>
+  <form id="formFerramenta">
+    <input type="text" id="novaFerramenta" placeholder="Nome da ferramenta" required>
+    <button type="submit">Adicionar Ferramenta</button>
+  </form>
+  <table id="tabelaFerramentas">
+    <thead>
+      <tr>
+        <th>Ferramenta</th>
+        <th>QR Code</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <!-- Gerenciar Funcionários -->
+  <h2>Lista de Funcionários</h2>
+  <form id="formFuncionario">
+    <input type="text" id="novoFuncionario" placeholder="Nome do funcionário" required>
+    <button type="submit">Adicionar Funcionário</button>
+  </form>
+  <table id="tabelaFuncionarios">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Funcionário</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <!-- Registrar Retirada -->
+  <h2>Registrar Retirada</h2>
+  <form id="formRetirada">
+    <label>Ferramenta:</label><br>
+    <select id="selectFerramenta" required></select><br>
+
+    <label>Funcionário:</label><br>
+    <select id="selectFuncionario" required></select><br>
+
+    <button type="submit">Registrar Retirada</button>
+  </form>
+
+  <!-- Registro de movimentações -->
+  <h2>Movimentações Diárias</h2>
+  <table id="tabelaMovimentacoes">
+    <thead>
+      <tr>
+        <th>Ferramenta</th>
+        <th>ID Funcionário</th>
+        <th>Funcionário</th>
+        <th>Data/Hora Retirada</th>
+        <th>Data/Hora Devolução</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const tabelaFerramentas = document.querySelector('#tabelaFerramentas tbody');
+    const tabelaFuncionarios = document.querySelector('#tabelaFuncionarios tbody');
+    const tabelaMovimentacoes = document.querySelector('#tabelaMovimentacoes tbody');
+    const selectFerramenta = document.getElementById('selectFerramenta');
+    const selectFuncionario = document.getElementById('selectFuncionario');
+
+    let contadorFuncionarios = 0;
+
+    // Captura parâmetro de ferramenta na URL
+    const params = new URLSearchParams(window.location.search);
+    const ferramentaParam = params.get('ferramenta');
+
+    // Adicionar ferramenta
+    document.getElementById('formFerramenta').addEventListener('submit', e => {
+      e.preventDefault();
+      const nome = document.getElementById('novaFerramenta').value;
+      adicionarFerramenta(nome);
+      document.getElementById('novaFerramenta').value = '';
+    });
+
+    function adicionarFerramenta(nome) {
+      const row = tabelaFerramentas.insertRow();
+      const cellNome = row.insertCell(0);
+      const cellQR = row.insertCell(1);
+      const cellAcoes = row.insertCell(2);
+
+      cellNome.innerText = nome;
+
+      // Gera QR Code com link para a página e ferramenta selecionada
+      const qrDiv = document.createElement('div');
+      cellQR.appendChild(qrDiv);
+      new QRCode(qrDiv, {
+        text: window.location.origin + window.location.pathname + "?ferramenta=" + encodeURIComponent(nome),
+        width: 80,
+        height: 80
+      });
+
+      const editarBtn = document.createElement('button');
+      editarBtn.innerText = 'Editar';
+      editarBtn.onclick = () => {
+        const novoNome = prompt('Editar nome da ferramenta:', cellNome.innerText);
+        if (novoNome) {
+          cellNome.innerText = novoNome;
+          qrDiv.innerHTML = "";
+          new QRCode(qrDiv, {
+            text: window.location.origin + window.location.pathname + "?ferramenta=" + encodeURIComponent(novoNome),
+            width: 80,
+            height: 80
+          });
+          atualizarSelect(selectFerramenta, tabelaFerramentas);
+        }
+      };
+
+      const excluirBtn = document.createElement('button');
+      excluirBtn.innerText = 'Excluir';
+      excluirBtn.onclick = () => {
+        row.remove();
+        atualizarSelect(selectFerramenta, tabelaFerramentas);
+      };
+
+      cellAcoes.classList.add('actions');
+      cellAcoes.appendChild(editarBtn);
+      cellAcoes.appendChild(excluirBtn);
+
+      atualizarSelect(selectFerramenta, tabelaFerramentas);
+    }
+
+    // Adicionar funcionário com ID automático
+    document.getElementById('formFuncionario').addEventListener('submit', e => {
+      e.preventDefault();
+      const nome = document.getElementById('novoFuncionario').value;
+      contadorFuncionarios++;
+      const id = "F" + String(contadorFuncionarios).padStart(3, '0');
+      adicionarFuncionario(id, nome);
+      document.getElementById('novoFuncionario').value = '';
+    });
+
+    function adicionarFuncionario(id, nome) {
+      const row = tabelaFuncionarios.insertRow();
+      const cellId = row.insertCell(0);
+      const cellNome = row.insertCell(1);
+      const cellAcoes = row.insertCell(2);
+
+      cellId.innerText = id;
+      cellNome.innerText = nome;
+
+      const editarBtn = document.createElement('button');
+      editarBtn.innerText = 'Editar';
+      editarBtn.onclick = () => {
+        const novoNome = prompt('Editar nome do funcionário:', cellNome.innerText);
+        if (novoNome) {
+          cellNome.innerText = novoNome;
+          atualizarSelect(selectFuncionario, tabelaFuncionarios);
+        }
+      };
+
+      const excluirBtn = document.createElement('button');
+      excluirBtn.innerText = 'Excluir';
+      excluirBtn.onclick = () => {
+        row.remove();
+        atualizarSelect(selectFuncionario, tabelaFuncionarios);
+      };
+
+      cellAcoes.classList.add('actions');
+      cellAcoes.appendChild(editarBtn);
+      cellAcoes.appendChild(excluirBtn);
+
+      atualizarSelect(selectFuncionario, tabelaFuncionarios);
+    }
+
+    function atualizarSelect(select, tabela) {
+      select.innerHTML = '';
+      [...tabela.rows].forEach(row => {
+        const option = document.createElement('option');
+        const id = row.cells[0].innerText;
+        const nome = row.cells[1].innerText;
+        option.value = id + '|' + nome;
+        option.innerText = id + ' - ' + nome;
+        select.appendChild(option);
+      });
+      if (ferramentaParam && select === selectFerramenta) {
+        select.value = ferramentaParam;
+      }
+    }
+
+    // Registrar retirada
+    document.getElementById('formRetirada').addEventListener('submit', e => {
+      e.preventDefault();
+      const ferramenta = selectFerramenta.value;
+      const [idFuncionario, nomeFuncionario] = selectFuncionario.value.split('|');
+      const dataRetirada = new Date().toLocaleString();
+
+      const row = tabelaMovimentacoes.insertRow();
+      row.insertCell(0).innerText = ferramenta;
+      row.insertCell(1).innerText = idFuncionario;
+      row.insertCell(2).innerText = nomeFuncionario;
+      row.insertCell(3).innerText = dataRetirada;
+      row.insertCell(4).innerText = '-';
+
+      const cellAcoes = row.insertCell(5);
+      const devolverBtn = document.createElement('button');
+      devolverBtn.innerText = 'Registrar Devolução';
+      devolverBtn.onclick = () => {
+        row.cells[4].innerText = new Date().toLocaleString();
+        devolverBtn.disabled = true;
+      };
+      cellAcoes.appendChild(devolverBtn);
+    });
+  </script>
+
+</body>
+</html>
